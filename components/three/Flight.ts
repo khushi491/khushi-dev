@@ -2,9 +2,12 @@ import { gsap } from "gsap";
 import * as T from "three";
 
 const ease = T.MathUtils.smootherstep;
-const axis = new T.Vector3(-0.48, 0.82, 0.32).normalize();
+
 const tan = Math.tan(Math.PI / 9);
 const duration = 2.16;
+const capture = duration * 0.81;
+const aligned = duration * 0.935;
+const cover = duration * 0.95;
 
 // A shifted perspective frustum preserves the original square camera's
 // perspective anywhere on the screen, including on ultra-wide displays.
@@ -33,7 +36,11 @@ export class Flight {
   private side = 0;
   private mobile = false;
   private startY = 0;
-  private from = new T.Quaternion();
+  private orientation = new T.Quaternion();
+  private omega = new T.Vector3();
+  private integrated = 0;
+  private handoff = 0;
+  private rate = 0;
   private dots: HTMLElement[] = [];
   constructor(
     private layer: HTMLElement,
@@ -47,12 +54,19 @@ export class Flight {
     this.side = rect.width;
     this.mobile = w < 760;
     this.startY = root.position.y;
-    this.from.copy(root.quaternion);
+    this.orientation.copy(root.quaternion);
+    // Carry the launch pose into the throw. The bank changes with the last drag.
+    const bank = root.quaternion.z * 0.055;
+    const left = this.mobile ? 0.31 : 0.22;
+    const right = 1 - left;
     this.path.points = [
       new T.Vector3(x, y),
-      new T.Vector3(this.mobile ? 0.69 : 0.81, this.mobile ? 0.42 : 0.3),
-      new T.Vector3(this.mobile ? 0.32 : 0.235, this.mobile ? 0.24 : 0.59),
-      new T.Vector3(this.mobile ? 0.41 : 0.34, this.mobile ? 0.39 : 0.71),
+      new T.Vector3(right + bank, 0.265),
+      new T.Vector3(0.54, 0.38 + bank),
+      new T.Vector3(left, 0.72),
+      new T.Vector3(left - 0.025, 0.31 + bank),
+      new T.Vector3(0.51, 0.36),
+      new T.Vector3(right, 0.695 - bank),
       new T.Vector3(0.5, 0.5),
     ];
     this.tween = gsap.to(this.clock, {
@@ -63,6 +77,40 @@ export class Flight {
     });
     this.dots = Array.from(layer.querySelectorAll("i"));
   }
+  // Integrate in world space like a drag. Small midpoint steps keep the
+  // changing spin axis independent of the display refresh rate.
+  private tumble(t: number, root: T.Group, target: T.Quaternion) {
+    const until = Math.min(t, capture);
+    while (this.integrated < until) {
+      const dt = Math.min(1 / 180, until - this.integrated);
+      const mid = this.integrated + dt * 0.5;
+      const speed =
+        (this.mobile ? 0.87 : 1) * (1 - 0.25 * ease(mid, 0.9, capture));
+      this.omega
+        .set(
+          -8.6 + 3.2 * Math.sin(4.1 * mid),
+          12.4 + 2.9 * Math.cos(3.7 * mid),
+          6.1 + 3.8 * Math.sin(5.2 * mid + 0.3),
+        )
+        .multiplyScalar(speed);
+      this.rate = this.omega.length();
+      const angle = this.rate * dt;
+      this.orientation
+        .premultiply(this.spin.setFromAxisAngle(this.omega.normalize(), angle))
+        .normalize();
+      this.integrated += dt;
+    }
+    root.quaternion.copy(this.orientation);
+    if (t <= capture) return;
+    // Coast into a fixed landing orientation. Interpolating from the same
+    // snapshot avoids a shortest-arc reversal as the free spin passes 180°.
+    const u = T.MathUtils.clamp((t - capture) / (aligned - capture), 0, 1);
+    const coast = (aligned - capture) * u * (1 - u) ** 3;
+    root.quaternion.slerp(target, ease(u, 0, 1));
+    root.quaternion.premultiply(
+      this.spin.setFromAxisAngle(this.omega, this.rate * coast),
+    );
+  }
   sample(
     delta: number,
     root: T.Group,
@@ -72,29 +120,26 @@ export class Flight {
     h: number,
     reveal: () => void,
   ) {
-    this.elapsed = Math.min(duration, this.elapsed + delta);
+    this.elapsed += delta;
     this.tween?.time(this.elapsed);
     const t = this.clock.t;
-    const wind = Math.sin(Math.PI * ease(t, 0, 0.31));
-    const travel = ease(t, 0.08, 1.59);
-    const align = ease(t, 0.11, 1.55);
-    const speed = Math.sin(Math.PI * travel);
+    const u = Math.min(1, t / aligned);
+    // Launch immediately, then shed translational momentum near the center.
+    const travel = u + u * u * (1 - u);
+    const speed = 1 - ease(t, capture - 0.14, aligned);
     this.path.getPointAt(travel, this.pos);
     const x = this.pos.x * w,
       y = this.pos.y * h;
-    root.position.y = this.startY * (1 - align) - 0.045 * wind;
-    root.quaternion.slerpQuaternions(this.from, target, align);
-    const angle = 2 * Math.PI * ease(t, 0.06, 1.52) - 0.075 * wind;
-    root.quaternion.premultiply(this.spin.setFromAxisAngle(axis, angle));
-    root.rotateZ(0.36 * speed);
-    // Grow by dollying until alignment. The flat interior extends to ±.84.
-    // Cap the final dolly and enlarge the frustum projection on wide screens.
+    root.position.y = this.startY * (1 - ease(t, 0, 0.45));
+    this.tumble(t, root, target);
     const extent = Math.max(w, h);
     const side = Math.max(this.side, extent * 0.32);
-    const finalZ = 1 + (0.73 * side) / (extent * tan);
-    const approach = ease(t, 0.18, 1.77);
-    const push = ease(t, 0.98, 1.78);
-    const z = 6 + 0.13 * wind - 1.55 * approach - (4.45 - finalZ) * push;
+    // Keep clear of the bounding sphere during the tumble. Once square
+    // to the camera, the flat marble interior occupies ±.84 world units.
+    const push = ease(t, capture, cover);
+    const through = ease(t, aligned, duration);
+    const finalZ = 1 + ((0.73 - 0.38 * through) * side) / (extent * tan);
+    const z = T.MathUtils.lerp(6 - 1.62 * travel, finalZ, push);
     project(camera, w, h, x, y, T.MathUtils.lerp(this.side, side, push), z);
     this.layer.style.backgroundColor =
       "rgba(0,0,0," + 0.77 * ease(t, 0.1, 0.9) + ")";
@@ -113,23 +158,22 @@ export class Flight {
     });
     if (this.covered && !this.revealed) {
       this.revealed = true;
+      this.handoff = this.elapsed;
       reveal();
     }
-    if (t >= 1.75) this.covered = true;
+    if (t >= cover) this.covered = true;
+    // Let the actual full-bleed face continue through the lens. No aperture
+    // or portal mask. Retain a short handoff even on a dropped frame.
     if (this.revealed) {
-      const radius = 120 * ease(t, 1.76, duration);
-      this.layer.style.maskImage =
-        "radial-gradient(ellipse farthest-corner,transparent " +
-        (radius - 19) +
-        "%,black " +
-        radius +
-        "%)";
+      this.layer.style.opacity = String(
+        1 - ease(this.elapsed, this.handoff, this.handoff + 0.105),
+      );
     }
-    return t >= duration && this.revealed;
+    return this.revealed && this.elapsed >= this.handoff + 0.105;
   }
   dispose() {
     this.tween?.kill();
-    this.layer.style.maskImage = "";
+    this.layer.style.opacity = "";
     this.layer.style.backgroundColor = "";
     const canvas = this.layer.querySelector("canvas");
     if (canvas) canvas.style.filter = "";
