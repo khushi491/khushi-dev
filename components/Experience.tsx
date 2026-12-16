@@ -15,6 +15,7 @@ import {
   Globe,
 } from "lucide-react";
 import { ids, names, skills } from "../lib/data";
+let scrollEngine: import("lenis").default | undefined;
 const icons = [Dice1, Dice2, Dice3, Dice4, Dice5, Dice6];
 const Scene = dynamic(() => import("./three/Scene"), {
   ssr: false,
@@ -30,6 +31,7 @@ class Boundary extends Component<{ children: ReactNode }> {
   }
 }
 export function Stage({ end = false }: { end?: boolean }) {
+  const anchor = useRef<HTMLDivElement>(null);
   const locked = useRef(-1);
   const box = useRef<HTMLDivElement>(null),
     [active, setActive] = useState(false),
@@ -46,10 +48,6 @@ export function Stage({ end = false }: { end?: boolean }) {
     m.addEventListener("change", change);
     const observer = new IntersectionObserver(([e]) => {
       setActive(e.isIntersecting);
-      if (!e.isIntersecting) {
-        locked.current = -1;
-        set(-1);
-      }
       if (e.isIntersecting && !box.current?.querySelector("canvas"))
         setReady(!!document.createElement("canvas").getContext("webgl2"));
     });
@@ -73,33 +71,52 @@ export function Stage({ end = false }: { end?: boolean }) {
       m.removeEventListener("change", change);
     };
   }, [end]);
-  function complete(n: number) {
+  function reveal(n: number) {
     if (locked.current !== n) return;
     const id = end ? "home" : ids[n];
-    location.hash = id;
-    document.getElementById(id)?.focus({ preventScroll: true });
+    const destination = document.getElementById(id)!;
+    history.pushState(null, "", "#" + id);
+    if (scrollEngine)
+      scrollEngine.scrollTo(destination, { immediate: true, force: true });
+    else destination.scrollIntoView({ behavior: "instant" });
+    destination.focus({ preventScroll: true });
+  }
+  function complete(n: number) {
+    if (locked.current !== n) return;
     locked.current = -1;
     set(-1);
   }
   function choose(n: number) {
-    if (locked.current >= 0) return;
+    if (
+      locked.current >= 0 ||
+      document.documentElement.hasAttribute("data-flight")
+    )
+      return;
     locked.current = n;
-    if (reduced || !active || !box.current?.querySelector("canvas"))
+    if (reduced || !active || !anchor.current?.querySelector("canvas")) {
+      reveal(n);
       complete(n);
-    else set(n);
+    } else {
+      play(false);
+      set(n);
+    }
   }
   useEffect(() => {
-    function cancel() {
+    if (choice < 0) return;
+    const html = document.documentElement;
+    html.dataset.flight = "true";
+    scrollEngine?.stop();
+    const cancel = () => {
       locked.current = -1;
       set(-1);
-    }
-    window.addEventListener("wheel", cancel, { passive: true });
-    window.addEventListener("hashchange", cancel);
-    return () => {
-      window.removeEventListener("wheel", cancel);
-      window.removeEventListener("hashchange", cancel);
     };
-  }, []);
+    window.addEventListener("popstate", cancel);
+    return () => {
+      window.removeEventListener("popstate", cancel);
+      delete html.dataset.flight;
+      scrollEngine?.start();
+    };
+  }, [choice]);
   return (
     <div className={end ? "closing" : intro ? "hero opening" : "hero"}>
       {!end && (
@@ -137,11 +154,12 @@ export function Stage({ end = false }: { end?: boolean }) {
       <div className="art" ref={box}>
         <div className="dust" />
         <div className="floor" />
-        <div className="die" aria-hidden>
+        <div className="die" ref={anchor} aria-hidden>
           {ready ? (
             <Boundary>
               <Scene
-                {...{ active, end, choice, reduced }}
+                active={active || choice >= 0}
+                {...{ end, choice, reduced, anchor, reveal }}
                 intro={intro && !reduced}
                 select={choose}
                 complete={complete}
@@ -300,6 +318,8 @@ export function Motion() {
       if (done) return;
       gsap.registerPlugin(ScrollTrigger);
       const lenis = new Lenis({ autoRaf: true, anchors: true });
+      scrollEngine = lenis;
+      if (document.documentElement.hasAttribute("data-flight")) lenis.stop();
       lenis.on("scroll", ScrollTrigger.update);
       const ctx = gsap.context(() => {
         document
@@ -325,6 +345,7 @@ export function Motion() {
       });
       cleanup = () => {
         ctx.revert();
+        scrollEngine = undefined;
         lenis.destroy();
       };
     });

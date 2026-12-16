@@ -172,11 +172,12 @@ p {
 }
 .die {
   position: absolute;
-  width: min(53vw, 76vh);
+  --side: min(53vw, 76vh);
+  width: var(--side);
   aspect-ratio: 1;
   top: 47%;
   left: 50%;
-  translate: -50% -50%;
+  margin: calc(var(--side) / -2) 0 0 calc(var(--side) / -2);
   cursor: grab;
   pointer-events: auto;
   touch-action: none;
@@ -529,7 +530,7 @@ summary,
   inset: 0;
 }
 .closing .die {
-  width: 320px;
+  --side: 320px;
 }
 .closing .floor {
   top: 84%;
@@ -628,7 +629,7 @@ summary,
     margin-top: 10px;
   }
   .hero .die {
-    width: min(90vw, 405px);
+    --side: min(90vw, 405px);
     animation: none;
   }
   .hero .floor {
@@ -703,6 +704,33 @@ summary,
 .hero .die:not(:has(canvas)) {
   pointer-events: none;
 }
-.hero .die:has(canvas) {
-  mask-image: radial-gradient(ellipse, black 65%, transparent 73%);
+
+.flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.flight-layer i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0;
+}
+html[data-flight] {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html[data-flight] body {
+  pointer-events: none;
+}
+html[data-flight] .die {
+  pointer-events: none;
+}
+html[data-flight] .flight-layer:has(canvas) {
+  z-index: 20;
 }

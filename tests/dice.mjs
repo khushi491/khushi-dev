@@ -16,7 +16,35 @@ try {
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text());
     });
-    await page.addInitScript(() => (sessionStorage.dice = "1"));
+    await page.addInitScript(() => {
+      sessionStorage.dice = "1";
+      // Only the test retains the previous WebGL frame for inspection.
+      const context = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        kind,
+        options,
+        ...rest
+      ) {
+        if (kind === "webgl2")
+          options = { ...options, preserveDrawingBuffer: true };
+        return context.call(this, kind, options, ...rest);
+      };
+      window.coverage = [];
+      const push = history.pushState.bind(history);
+      history.pushState = (...args) => {
+        const canvas = document.querySelector(".hero canvas");
+        const gl = canvas.getContext("webgl2");
+        const pixel = new Uint8Array(4);
+        const corners = [];
+        for (const x of [0, canvas.width - 1])
+          for (const y of [0, canvas.height - 1]) {
+            gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            corners.push(pixel[3]);
+          }
+        coverage.push(corners);
+        return push(...args);
+      };
+    });
     await page.goto("http://127.0.0.1:3177/");
     const canvas = page.locator(".hero canvas");
     await canvas.waitFor();
@@ -42,7 +70,7 @@ try {
         ? "/private/tmp/dice-touch.png"
         : "/private/tmp/dice-fixed.png",
     });
-    const b = await canvas.boundingBox(),
+    const b = await page.locator(".hero .die").boundingBox(),
       x = b.x + b.width / 2,
       y = b.y + b.height / 2;
     if (mobile) {
@@ -66,9 +94,15 @@ try {
     }
     await page.waitForTimeout(1200);
     assert.equal(new URL(page.url()).hash, "");
+    const start = await page.evaluate(() => performance.now());
     if (mobile) await page.touchscreen.tap(x, y);
     else await page.mouse.click(x, y);
     await page.waitForURL(/#\w+/, { timeout: 10000 });
+    const elapsed = (await page.evaluate(() => performance.now())) - start;
+    assert(elapsed >= 1650, "navigation started before coverage");
+    await page.waitForSelector("html[data-flight]", { state: "detached" });
+    assert(await page.evaluate(() => scrollY > 0));
+    console.log("coverage ms", elapsed);
     console.log(mobile ? "touch" : "mouse", page.url());
     if (!mobile)
       for (const [i, id] of [
@@ -95,6 +129,7 @@ try {
           "scroll began before exit",
         );
         await page.waitForURL(/#(?!home)\w+/, { timeout: 10000 });
+        await page.waitForSelector("html[data-flight]", { state: "detached" });
         assert.equal(new URL(page.url()).hash, "#" + id);
         assert(
           await page.evaluate(
@@ -113,10 +148,18 @@ try {
           "scroll began before exit",
         );
         await page.waitForURL(/#(?!home)\w+/, { timeout: 10000 });
+        await page.waitForSelector("html[data-flight]", { state: "detached" });
         assert.equal(new URL(page.url()).hash, "#" + id);
         console.log(id, "passed");
       }
     assert.equal(await page.evaluate(() => sizes.length), 1);
+    const frames = await page.evaluate(() => coverage);
+    assert.equal(frames.length, mobile ? 1 : 13);
+    assert(
+      frames.flat().every((alpha) => alpha === 255),
+      JSON.stringify(frames),
+    );
+    console.log(frames.length, "fully covered frames");
     await page.close();
   }
   assert.deepEqual(errors, []);

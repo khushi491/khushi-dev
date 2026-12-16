@@ -2,6 +2,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { useRef, useMemo, useEffect, useLayoutEffect } from "react";
+import { Flight, project } from "./Flight";
 import * as T from "three";
 const h = Math.PI / 2;
 const angles: [number, number, number][] = [
@@ -15,6 +16,9 @@ const angles: [number, number, number][] = [
 const up = new T.Vector3(0, 1, 0);
 const targets = angles.map((a) =>
   new T.Quaternion().setFromEuler(new T.Euler(...a)).invert(),
+);
+const normals = angles.map((a) =>
+  new T.Vector3(0, 0, 1).applyEuler(new T.Euler(...a)),
 );
 const patterns = ["4", "26", "246", "0268", "02468", "023568"];
 function marble() {
@@ -66,9 +70,20 @@ type Props = {
   choice: number;
   select: (n: number) => void;
   reduced: boolean;
+  reveal: (n: number) => void;
+  anchor: React.RefObject<HTMLDivElement | null>;
   complete: (n: number) => void;
 };
-function Model({ intro, end, choice, select, reduced, complete }: Props) {
+function Model({
+  intro,
+  end,
+  choice,
+  select,
+  reduced,
+  complete,
+  reveal,
+  anchor,
+}: Props) {
   const root = useRef<T.Group>(null!),
     shell = useRef<T.Group>(null!),
     points = useRef<T.Points>(null!),
@@ -78,15 +93,14 @@ function Model({ intro, end, choice, select, reduced, complete }: Props) {
     useMemo(
       () => ({
         time: 0,
-        progress: 0,
+        flight: null as Flight | null,
         phase: 0,
         face: -1,
-        panel: -1,
-        startY: 0,
+
         finished: false,
         initialized: false,
         id: -1,
-        from: new T.Quaternion(),
+
         target: new T.Quaternion(),
         step: new T.Quaternion(),
         euler: new T.Euler(),
@@ -130,6 +144,7 @@ function Model({ intro, end, choice, select, reduced, complete }: Props) {
       window.removeEventListener("blur", release);
       window.removeEventListener("pointercancel", release);
       window.removeEventListener("lostpointercapture", release);
+      state.flight?.dispose();
       material.dispose();
     };
   }, [material]);
@@ -140,10 +155,12 @@ function Model({ intro, end, choice, select, reduced, complete }: Props) {
       // Retain the last rendered orientation, including on cancellation.
       s.q.copy(root.current.quaternion);
       s.face = -1;
+      s.flight?.dispose();
+      s.flight = null;
     }
   }, [choice]);
   // Input updates the target only. This loop alone owns the visible transform.
-  useFrame(({ camera, pointer }, delta) => {
+  useFrame(({ camera, pointer, size, gl }, delta) => {
     const s = ref.current,
       r = root.current,
       dt = Math.min(delta, 0.08);
@@ -157,26 +174,44 @@ function Model({ intro, end, choice, select, reduced, complete }: Props) {
       r.quaternion.copy(s.q);
       s.initialized = true;
     }
-    if (choice >= 0 && s.face < 0) {
-      s.panel = s.face = choice;
-      s.from.copy(r.quaternion);
-      s.startY = r.position.y;
-      s.drag = false;
-      s.progress = 0;
-      s.finished = false;
-    }
+    const rect = anchor.current!.getBoundingClientRect();
+    const cam = camera as T.PerspectiveCamera;
     if (choice >= 0) {
-      if (s.progress === 1 && !s.finished) {
-        // The previous frame has actually presented the final pose.
+      if (!s.flight) {
+        s.face = choice;
+        s.drag = false;
+        s.finished = false;
+        s.flight = new Flight(
+          gl.domElement.closest(".flight-layer")!,
+          rect,
+          r,
+          size.width,
+          size.height,
+        );
+      }
+      const done = s.flight.sample(
+        delta,
+        r,
+        cam,
+        targets[choice],
+        size.width,
+        size.height,
+        () => reveal(choice),
+      );
+      if (done && !s.finished) {
         s.finished = true;
         complete(choice);
       }
-      s.progress = reduced ? 1 : Math.min(1, s.progress + dt / 0.88);
-      const turn = T.MathUtils.smootherstep(s.progress, 0, 0.81);
-      r.quaternion.slerpQuaternions(s.from, targets[choice], turn);
-      r.position.y = s.startY * (1 - turn);
     } else {
-      s.progress = Math.max(0, s.progress - dt * 3);
+      project(
+        cam,
+        size.width,
+        size.height,
+        rect.x + rect.width / 2,
+        rect.y + rect.height / 2,
+        rect.width,
+        6,
+      );
       if (!s.drag && !reduced) {
         s.phase += dt;
         if (end)
@@ -206,17 +241,6 @@ function Model({ intro, end, choice, select, reduced, complete }: Props) {
         : t < 2.4
           ? y
           : T.MathUtils.lerp(r.position.y, y, damp);
-    }
-    const lift = T.MathUtils.smootherstep(s.progress, 0.68, 1);
-    camera.position.z = 6 - 0.32 * T.MathUtils.smoothstep(s.progress, 0.24, 1);
-    for (let i = 0; i < 6; i++) {
-      const g = shell.current.children[i + 1];
-      const selected = i === s.panel;
-      const gap = lift * (selected ? 0.21 : 0.08);
-      g.position.set(0, 0, 1 + gap).applyQuaternion(g.quaternion);
-      g.scale.setScalar(1 + (selected ? 0.12 * lift : 0));
-      // The rear surface must clear the rounded body before the plate is drawn.
-      g.children[0].visible = gap > 0.026;
     }
     const lightX =
       s.drag || choice >= 0
@@ -324,15 +348,7 @@ function Model({ intro, end, choice, select, reduced, complete }: Props) {
             />
           </RoundedBox>
           {angles.map((angle, i) => (
-            <group key={i} rotation={angle}>
-              <mesh visible={false} position-z={-0.012}>
-                <boxGeometry args={[1.68, 1.68, 0.02]} />
-                <meshStandardMaterial
-                  map={material}
-                  roughness={0.36}
-                  metalness={0.08}
-                />
-              </mesh>
+            <group key={i} rotation={angle} position={normals[i]}>
               {patterns[i].split("").map((j) => (
                 <group
                   key={j}
@@ -361,13 +377,26 @@ function Model({ intro, end, choice, select, reduced, complete }: Props) {
 }
 export default function Scene(p: Props) {
   return (
-    <Canvas
-      frameloop={p.active ? "always" : "never"}
-      dpr={[1, 1.5]}
-      camera={{ position: [0, 0, 6], fov: 40, near: 0.5, far: 20 }}
-      gl={{ alpha: true, antialias: true }}
+    <div
+      className="flight-layer"
+      style={{ visibility: p.active ? "visible" : "hidden" }}
     >
-      <Model {...p} />
-    </Canvas>
+      {Array.from({ length: 14 }, (_, i) => (
+        <i key={i} />
+      ))}
+      <Canvas
+        eventSource={p.anchor as React.RefObject<HTMLDivElement>}
+        eventPrefix="client"
+        frameloop={p.active ? "always" : "never"}
+        dpr={[
+          1,
+          navigator.hardwareConcurrency <= 4 || innerWidth < 760 ? 1 : 1.5,
+        ]}
+        camera={{ position: [0, 0, 6], fov: 40, near: 0.12, far: 20 }}
+        gl={{ alpha: true, antialias: true }}
+      >
+        <Model {...p} />
+      </Canvas>
+    </div>
   );
 }
