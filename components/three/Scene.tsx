@@ -2,6 +2,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { useRef, useMemo, useEffect, useLayoutEffect } from "react";
+import { Opening } from "./Opening";
 import { Flight, project } from "./Flight";
 import * as T from "three";
 const h = Math.PI / 2;
@@ -65,7 +66,6 @@ function marble() {
 }
 type Props = {
   active: boolean;
-  intro: boolean;
   end: boolean;
   choice: number;
   select: (n: number) => void;
@@ -75,7 +75,6 @@ type Props = {
   complete: (n: number) => void;
 };
 function Model({
-  intro,
   end,
   choice,
   select,
@@ -86,13 +85,12 @@ function Model({
 }: Props) {
   const root = useRef<T.Group>(null!),
     shell = useRef<T.Group>(null!),
-    points = useRef<T.Points>(null!),
     light = useRef<T.PointLight>(null!);
   const material = useMemo(() => marble(), []);
   const ref = useRef(
     useMemo(
       () => ({
-        time: 0,
+        opening: null as Opening | null,
         flight: null as Flight | null,
         phase: 0,
         face: -1,
@@ -115,23 +113,6 @@ function Model({
       [],
     ),
   );
-  const particles = useMemo(() => {
-    let seed = 54;
-    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const p = [],
-      a = [];
-    for (let i = 0; i < (innerWidth < 720 ? 500 : 1600); i++) {
-      const v = [i % 2 ? 1 : -1, i % 4 < 2 ? 1 : -1, i % 8 < 4 ? 1 : -1];
-      v[i % 3] = rand() * 2 - 1;
-      p.push(...v);
-      a.push(...v.map(() => rand() * 10 - 5));
-    }
-    return {
-      p: new Float32Array(p),
-      a: new Float32Array(a),
-      u: { t: { value: 0 } },
-    };
-  }, []);
   useEffect(() => {
     const state = ref.current;
     const release = () => {
@@ -144,6 +125,8 @@ function Model({
       window.removeEventListener("blur", release);
       window.removeEventListener("pointercancel", release);
       window.removeEventListener("lostpointercapture", release);
+      state.opening?.dispose();
+      state.opening = null;
       state.flight?.dispose();
       material.dispose();
     };
@@ -165,17 +148,51 @@ function Model({
       r = root.current,
       dt = Math.min(delta, 0.08);
     const damp = 1 - Math.exp(-14 * dt);
-    s.time += dt;
-    const t = intro ? s.time : 5;
-    (points.current.material as T.ShaderMaterial).uniforms.t.value = t;
-    points.current.visible = t < 1.55;
-    shell.current.scale.setScalar(T.MathUtils.smoothstep(t, 0.84, 1.32));
+    const rect = anchor.current!.getBoundingClientRect();
+    const cam = camera as T.PerspectiveCamera;
+    const html = document.documentElement;
     if (!s.initialized) {
       r.quaternion.copy(s.q);
       s.initialized = true;
+      if (end && !reduced) {
+        s.opening = new Opening(shell.current, r, gl.getPixelRatio());
+      } else if (!end && html.dataset.opening && !reduced && !location.hash) {
+        s.opening = new Opening(shell.current, r, gl.getPixelRatio());
+        try {
+          sessionStorage.dice = "1";
+        } catch {}
+      } else if (!end) delete html.dataset.opening;
     }
-    const rect = anchor.current!.getBoundingClientRect();
-    const cam = camera as T.PerspectiveCamera;
+    if (end && s.opening) {
+      if (reduced || choice >= 0 || s.opening.reconstruct(delta)) {
+        s.opening.dispose();
+        s.opening = null;
+      }
+    } else if (s.opening) {
+      if (
+        html.dataset.opening &&
+        !reduced &&
+        choice < 0 &&
+        !s.opening.frame(
+          delta,
+          r,
+          cam,
+          rect,
+          size.width,
+          size.height,
+          s.q,
+          light.current,
+        )
+      )
+        return;
+      s.opening.dispose();
+      s.opening = null;
+      delete html.dataset.opening;
+      for (const key of ["--entry", "--studio", "--glow"])
+        html.style.removeProperty(key);
+      r.quaternion.copy(s.q);
+      r.position.y = 0;
+    }
     if (choice >= 0) {
       if (!s.flight) {
         s.face = choice;
@@ -231,16 +248,13 @@ function Model({
         );
       }
       r.quaternion.slerp(s.target, reduced ? 1 : damp);
-      const y =
-        t < 1.65
-          ? 0.55 - 0.75 * Math.pow(Math.max(0, t - 1.15) / 0.5, 2)
-          : -0.2 * Math.exp(-(t - 1.65) * 5) * Math.cos((t - 1.65) * 17) +
-            0.055 * Math.sin(s.phase * 1.55);
       r.position.y = reduced
         ? 0
-        : t < 2.4
-          ? y
-          : T.MathUtils.lerp(r.position.y, y, damp);
+        : T.MathUtils.lerp(
+            r.position.y,
+            0.055 * Math.sin(s.phase * 1.55),
+            damp,
+          );
     }
     const lightX =
       s.drag || choice >= 0
@@ -251,7 +265,7 @@ function Model({
       lightX,
       damp,
     );
-    light.current.intensity = 46 * T.MathUtils.smoothstep(t, 0.85, 1.7);
+    light.current.intensity = 46;
   });
   return (
     <>
@@ -260,25 +274,6 @@ function Model({
       <directionalLight position={[4, 2, -3]} intensity={4} />
       <directionalLight position={[-3, 1, 4]} intensity={1.6} />
       <group ref={root}>
-        <points ref={points}>
-          <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              args={[particles.p, 3]}
-            />
-            <bufferAttribute
-              attach="attributes-start"
-              args={[particles.a, 3]}
-            />
-          </bufferGeometry>
-          <shaderMaterial
-            depthWrite={false}
-            transparent
-            uniforms={particles.u}
-            vertexShader="attribute vec3 start;uniform float t;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(mix(start,position,smoothstep(.0,1.,t)),1.);gl_PointSize=2.;}"
-            fragmentShader="uniform float t;void main(){gl_FragColor=vec4(vec3(1.),.8*(1.-smoothstep(1.,1.55,t)));}"
-          />
-        </points>
         <group
           ref={shell}
           onPointerDown={(e) => {

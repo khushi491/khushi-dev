@@ -19,10 +19,13 @@ let scrollEngine: import("lenis").default | undefined;
 const icons = [Dice1, Dice2, Dice3, Dice4, Dice5, Dice6];
 const Scene = dynamic(() => import("./three/Scene"), {
   ssr: false,
-  loading: () => <div className="still" />,
+  loading: () => null,
 });
 class Boundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
+  componentDidCatch() {
+    delete document.documentElement.dataset.opening;
+  }
   static getDerivedStateFromError() {
     return { failed: true };
   }
@@ -37,7 +40,7 @@ export function Stage({ end = false }: { end?: boolean }) {
     [active, setActive] = useState(false),
     [ready, setReady] = useState(false),
     [choice, set] = useState(-1),
-    [intro, play] = useState(false),
+    [unsupported, fallback] = useState(false),
     [reduced, reduce] = useState(false);
   useEffect(() => {
     const m = matchMedia("(prefers-reduced-motion: reduce)");
@@ -48,26 +51,27 @@ export function Stage({ end = false }: { end?: boolean }) {
     m.addEventListener("change", change);
     const observer = new IntersectionObserver(([e]) => {
       setActive(e.isIntersecting);
-      if (e.isIntersecting && !box.current?.querySelector("canvas"))
-        setReady(!!document.createElement("canvas").getContext("webgl2"));
-    });
-    observer.observe(box.current!);
-    let timer = 0;
-    const frame = requestAnimationFrame(() => {
-      try {
-        if (!m.matches && (end || (!location.hash && !sessionStorage.dice))) {
-          play(true);
-          if (!end) {
-            sessionStorage.dice = "1";
-            timer = window.setTimeout(() => play(false), 2850);
-          }
+      if ((!end || e.isIntersecting) && !checked) {
+        checked = true;
+        const gl = document.createElement("canvas").getContext("webgl2");
+        if (gl) {
+          gl.getExtension("WEBGL_lose_context")?.loseContext();
+          setReady(true);
+        } else {
+          delete document.documentElement.dataset.opening;
+          fallback(true);
         }
-      } catch {}
+      }
     });
+    let checked = false;
+    observer.observe(box.current!);
+    function interrupt() {
+      if (!end) delete document.documentElement.dataset.opening;
+    }
+    window.addEventListener("scroll", interrupt, { passive: true });
     return () => {
-      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", interrupt);
       observer.disconnect();
-      clearTimeout(timer);
       m.removeEventListener("change", change);
     };
   }, [end]);
@@ -97,7 +101,7 @@ export function Stage({ end = false }: { end?: boolean }) {
       reveal(n);
       complete(n);
     } else {
-      play(false);
+      delete document.documentElement.dataset.opening;
       set(n);
     }
   }
@@ -118,7 +122,7 @@ export function Stage({ end = false }: { end?: boolean }) {
     };
   }, [choice]);
   return (
-    <div className={end ? "closing" : intro ? "hero opening" : "hero"}>
+    <div className={end ? "closing" : "hero"}>
       {!end && (
         <div className="copy">
           <h1>
@@ -160,13 +164,12 @@ export function Stage({ end = false }: { end?: boolean }) {
               <Scene
                 active={active || choice >= 0}
                 {...{ end, choice, reduced, anchor, reveal }}
-                intro={intro && !reduced}
                 select={choose}
                 complete={complete}
               />
             </Boundary>
           ) : (
-            <div className="still" />
+            unsupported && <div className="still" />
           )}
         </div>
         {!end && (
@@ -212,11 +215,6 @@ export function Stage({ end = false }: { end?: boolean }) {
               <Globe size={15} /> New York, NY
             </span>
           </div>
-          {intro && (
-            <button className="skip" onClick={() => play(false)}>
-              Skip intro
-            </button>
-          )}
         </>
       )}
     </div>

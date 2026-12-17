@@ -220,8 +220,7 @@ p {
   opacity: 0.66;
 }
 small,
-.base,
-.skip {
+.base {
   font: 400 11px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -255,38 +254,80 @@ small,
   color: white;
   transform: translateY(-4px);
 }
-.skip {
+html[data-opening] .hero {
+  background: #000;
+}
+html[data-opening] :is(header, .copy > *, .base, .hint) {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-opening] .hero .die {
+  pointer-events: none;
+}
+html[data-opening] .hero .flight-layer {
+  opacity: var(--entry, 0);
+  background: radial-gradient(
+    ellipse 39% 52% at center,
+    rgba(255, 255, 255, var(--glow, 0)),
+    transparent
+  );
+}
+html[data-opening] .hero .art {
+  background: none;
+}
+html[data-opening] .hero .art::after {
+  content: "";
   position: absolute;
-  right: 6%;
-  bottom: 10%;
-  z-index: 6;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 52% 55% at 50% 44%,
+    #484848 0%,
+    #191919 55%,
+    transparent 100%
+  );
 }
-.opening .copy,
-.opening .base,
-body:has(.opening) header,
-.opening .hint {
-  animation: show 0.7s 1.85s both;
+html[data-opening] .hero .art {
+  isolation: isolate;
 }
-.opening .art {
-  animation: light 1.5s both;
+
+html[data-opening] .hero .art::before,
+html[data-opening] .hero .art::after {
+  opacity: var(--studio, 0);
 }
-.opening .die {
-  animation: center 2s both;
+html[data-opening] .hero .dust {
+  opacity: calc(0.65 * var(--studio, 0));
 }
-@keyframes center {
-  0%,
-  55% {
-    left: 11%;
-  }
+html[data-opening] .hero .floor {
+  opacity: calc(0.66 * var(--studio, 0));
 }
-@keyframes show {
+html[data-opening] .back,
+html[data-opening] .progress {
+  opacity: 0;
+  animation: none;
+}
+html[data-opening="assemble"] :is(header, .base, .hint, .copy > *) {
+  animation: unveil 0.61s cubic-bezier(0.2, 0.75, 0.24, 1) both;
+}
+html[data-opening="assemble"] .copy h2 {
+  animation-delay: 0.11s;
+}
+html[data-opening="assemble"] .copy p {
+  animation-delay: 0.19s;
+}
+html[data-opening="assemble"] :is(header, .base, .hint, .copy > div) {
+  animation-delay: 0.27s;
+}
+@keyframes unveil {
   from {
     opacity: 0;
     clip-path: inset(0 0 100%);
+    translate: 0 12px;
   }
   to {
     opacity: 1;
-    clip-path: inset(-10%);
+    clip-path: inset(-12%);
+    translate: 0 0;
   }
 }
 @keyframes light {
