@@ -1,11 +1,17 @@
-import { Stage, Motion, Network, Lab } from "../components/Experience";
+import Link from "next/link";
+import { Stage, Motion } from "../components/Experience";
+import Network from "../components/Network";
+import Lab from "../components/Lab";
+import IndexBar from "../components/IndexBar";
 import Art from "../components/Art";
-import { jobs, projects, links } from "../lib/data";
+import { jobs, projects, links, events, skills } from "../lib/data";
 import { ArrowUpRight, ArrowUp } from "lucide-react";
 export default function Home() {
   return (
     <main id="home">
+      <link rel="preload" as="image" href="/marble.webp" />
       <Motion />
+      <IndexBar />
       <header>
         <a className="logo" href="#home">
           KP
@@ -63,26 +69,38 @@ export default function Home() {
         <small>02 / Portfolio</small>
         <h2>Selected work.</h2>
         {projects.map((p) => (
-          <article key={p.slug} className="pair">
+          <article key={p.slug} className="pair feature">
             <Art id={p.slug} />
             <div>
               <small>{p.category}</small>
               <h3>{p.name}</h3>
               <p>{p.overview}</p>
+              <details className="contribution">
+                <summary>Engineering notes</summary>
+                <p>{p.credit}</p>
+                <small>{p.tech}</small>
+              </details>
               <a className="under" href={"/projects/" + p.slug + "/"}>
-                View case study <ArrowUpRight size={17} />
+                <span className="sr-only">{p.name} </span>View case study{" "}
+                <ArrowUpRight size={17} />
               </a>
             </div>
           </article>
         ))}
         <details>
           <summary>Project archive</summary>
+          <p>
+            <a href="https://github.com/khushi491/Nexvolt" className="under">
+              Nexvolt ↗
+            </a>
+            Peer-to-peer EV charging MVP with a React Native driver app, a
+            Next.js host portal and simulated payments.
+          </p>
           {[
             "BookingsAfrica",
-            "Nexvolt",
+
             "WiseAI.care",
             "CareerBakers — AI interview preparation",
-            "VitalSense — Real-time health visualization",
           ].map((x) => (
             <p key={x}>{x}</p>
           ))}
@@ -92,6 +110,14 @@ export default function Home() {
         <small>03 / Technical architecture</small>
         <h2>Technology network.</h2>
         <Network />
+        <details className="contribution">
+          <summary>Full technology list</summary>
+          {Object.entries(skills).map(([category, items]) => (
+            <p key={category}>
+              <strong>{category}</strong>　{items.split(",").join(", ")}
+            </p>
+          ))}
+        </details>
       </section>
       <section id="lab" tabIndex={-1} className="white">
         <small>04 / AI Lab</small>
@@ -101,30 +127,36 @@ export default function Home() {
       <section id="achievements" tabIndex={-1}>
         <small>05 / Achievements</small>
         <h2>In competition.</h2>
-        {[
-          "Google AI Arena NYC",
-          "Dell × NVIDIA Hackathon",
-          "Claude Build Day",
-          "Antler Hackathon",
-        ].map((x, i) => (
-          <div className="win" key={x}>
-            <h3>{x}</h3>
-            <small>
-              {
-                [
-                  "Winner — Team 7 Tokens",
-                  "Participant",
-                  "Participant",
-                  "Top prize — VitalSense",
-                ][i]
-              }
-            </small>
-          </div>
-        ))}
+        <div className="exhibit">
+          {events.map((e, i) => (
+            <div className="win" key={e.title}>
+              <small>
+                0{i + 1} / {e.status}
+              </small>
+              <h3>{e.title}</h3>
+              {e.project !== null && (
+                <>
+                  <Art id={projects[e.project].slug} />
+                  <p>{e.body}</p>
+                  <a
+                    className="under"
+                    href={"/projects/" + projects[e.project].slug + "/"}
+                  >
+                    {projects[e.project].name} ↗
+                  </a>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
       <section id="experience" tabIndex={-1}>
         <small>06 / Experience</small>
         <h2>Career history.</h2>
+        <p className="journey">
+          From reusable React components to backend services, payment routing
+          and AI agents.
+        </p>
         <div className="relative">
           <div className="track" />
           {jobs.map(([org, title, date, body]) => (
@@ -132,11 +164,24 @@ export default function Home() {
               {body ? (
                 <details>
                   <summary>
-                    {org}
+                    <span>
+                      {org}
+                      <small>{title}</small>
+                    </span>
                     <small>{date}</small>
                   </summary>
-                  <strong>{title}</strong>
+
                   <p>{body}</p>
+                  {org === "Independent software engineer" && (
+                    <div className="actions">
+                      <Link className="under" href="/projects/arcpay/">
+                        ArcPay ↗
+                      </Link>
+                      <Link className="under" href="/projects/freightclaw/">
+                        FreightClaw ↗
+                      </Link>
+                    </div>
+                  )}
                 </details>
               ) : (
                 org

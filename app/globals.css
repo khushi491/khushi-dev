@@ -394,40 +394,6 @@ details {
   inset: 0;
   border: 1px solid #555;
 }
-.visual {
-  position: relative;
-  background: radial-gradient(ellipse at top, #454545, #101010 70%);
-  overflow: hidden;
-}
-.visual svg {
-  transform: perspective(800px) rotateY(var(--angle, 0deg));
-  transition: 0.3s;
-}
-.route {
-  animation: path 3s linear infinite;
-}
-@keyframes path {
-  to {
-    stroke-dashoffset: -100;
-  }
-}
-.visual button {
-  position: absolute;
-  top: 45%;
-  width: 18px;
-  height: 18px;
-  background: white;
-  border-radius: 100%;
-  border: 4px solid #555;
-}
-.visual button[aria-pressed="true"] {
-  box-shadow: 0 0 18px white;
-}
-.visual small {
-  position: absolute;
-  bottom: 6%;
-  left: 7%;
-}
 summary,
 .win {
   justify-content: space-between;
@@ -464,94 +430,6 @@ summary,
 }
 .win {
   background: radial-gradient(ellipse at top, #222, transparent 70%);
-}
-.tabs,
-.lab ol {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  flex-wrap: wrap;
-}
-.tabs button {
-  padding: 10px 0;
-  color: #888;
-}
-.tabs [aria-pressed="true"] {
-  color: white;
-  border-bottom: 1px solid;
-}
-.network {
-  display: flex;
-  gap: 2%;
-  margin-top: 50px;
-}
-.network > div {
-  flex: 1;
-  opacity: 0.45;
-  transition: 0.5s;
-}
-.network span {
-  display: block;
-  padding: 10px 14px;
-  border-left: 1px solid #888;
-  position: relative;
-  font-size: 14px;
-}
-.network span:before {
-  content: "";
-  position: absolute;
-  left: -3px;
-  top: 48%;
-  background: white;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-}
-.network .lit {
-  opacity: 1;
-  background: linear-gradient(90deg, #171717, transparent);
-  position: relative;
-}
-.lit:after {
-  content: "";
-  position: absolute;
-  left: -2px;
-  width: 4px;
-  height: 8px;
-  background: white;
-  box-shadow: 0 0 12px white;
-  animation: travel 3s infinite linear;
-}
-@keyframes travel {
-  from {
-    top: 0;
-  }
-  to {
-    top: 100%;
-  }
-}
-.lab ol {
-  margin: 40px 0;
-  font: 13px var(--mono);
-}
-.lab li {
-  border-top: 1px solid;
-  padding-top: 14px;
-  color: #666;
-}
-.lab [aria-current] {
-  color: black;
-  font-weight: bold;
-  border-width: 3px;
-}
-.lab p {
-  max-width: 700px;
-  min-height: 100px;
-}
-.lab .pill {
-  background: black;
-  color: white;
-  display: inline-flex;
 }
 #contact {
   text-align: center;
@@ -711,9 +589,7 @@ summary,
   summary {
     flex-wrap: wrap;
   }
-  .network > div:not(.lit) {
-    display: none;
-  }
+
   .tabs {
     justify-content: flex-start;
   }
@@ -774,4 +650,616 @@ html[data-flight] .die {
 }
 html[data-flight] .flight-layer:has(canvas) {
   z-index: 20;
+}
+/* Persistent section index */
+.indexBar {
+  display: none;
+  position: fixed;
+  z-index: 12;
+  right: 3vw;
+  top: 18px;
+  background: #080808;
+  color: white;
+  border: 1px solid #454545;
+  border-radius: 32px;
+  font-size: 13px;
+  padding: 0 17px;
+  gap: 18px;
+}
+.indexBar.pinned,
+.indexBar:focus-within,
+.case .indexBar {
+  display: flex;
+}
+.indexBar a,
+.indexBar button,
+.actions,
+.switches,
+.manifest > div,
+.signal > div,
+.readout li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.indexBar a,
+.indexBar button {
+  min-height: 44px;
+}
+.indexBar div {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  right: 0;
+  background: #101010;
+  border: 1px solid #444;
+  padding: 8px 20px;
+}
+.indexBar div a {
+  border-bottom: 1px solid #333;
+  color: #ccc;
+}
+.indexBar [aria-current]:before {
+  content: "•";
+}
+html[data-flight] .indexBar {
+  visibility: hidden;
+}
+.faces a {
+  position: relative;
+  padding: 7px;
+}
+.faces {
+  gap: 3px;
+}
+.faces a:after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: 110%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: black;
+  border: 1px solid #444;
+  color: white;
+  font: 12px var(--mono);
+  padding: 8px 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.faces a:is(:hover, :focus-visible):after {
+  opacity: 1;
+}
+.back {
+  background: #000;
+  color: white;
+  z-index: 7;
+  mix-blend-mode: normal;
+}
+.feature {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 5vw;
+  perspective: 1300px;
+  padding: 6vw 0;
+}
+.feature:nth-of-type(even) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+.feature:nth-of-type(even) > figure {
+  order: 2;
+}
+.contribution {
+  padding: 16px 0;
+  margin-bottom: 16px;
+}
+.contribution summary,
+.contribution p {
+  font-size: 16px;
+}
+.contribution small {
+  line-height: 1.8;
+  letter-spacing: 0.05em;
+}
+.showpiece {
+  position: relative;
+  background: #101010;
+  min-width: 0;
+  isolation: isolate;
+  color: white;
+  overflow: hidden;
+}
+.capture {
+  display: grid;
+  width: 100%;
+  padding: 9% 6%;
+  background: radial-gradient(ellipse at 70% 15%, #454545, #0c0c0c);
+  perspective: 1000px;
+  cursor: zoom-in;
+}
+.capture:hover {
+  opacity: 1;
+}
+.capture img {
+  width: 100%;
+  height: auto;
+  box-shadow: 0 25px 55px #0008;
+  transition: transform 0.65s;
+  transform: rotateY(var(--tilt, 0deg)) rotateX(5deg);
+}
+.capture svg {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+}
+.arcpay .capture {
+  background: linear-gradient(115deg, #090909, #393939 55%, #111);
+}
+.arcpay img {
+  border-radius: 5px;
+}
+.trialfinder .capture {
+  background: repeating-linear-gradient(120deg, #c6c6c6 0, #fafafa 60%, #ccc);
+}
+.trialfinder .capture svg,
+.grant-advisor .capture svg {
+  color: black;
+}
+.grant-advisor .capture {
+  background:
+    linear-gradient(90deg, #9993 1px, transparent 1px),
+    linear-gradient(#9993 1px, transparent 1px), #ccc;
+  background-size: 22px 22px;
+}
+dialog {
+  margin: auto;
+  width: min(92vw, 1400px);
+  background: #111;
+  color: white;
+  padding: 40px 12px 12px;
+}
+dialog img {
+  max-height: 80svh;
+  object-fit: contain;
+  margin: auto;
+}
+dialog button {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+}
+dialog::backdrop {
+  background: #000d;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+.manifest,
+.signal {
+  padding: 8%;
+  background: radial-gradient(ellipse at top, #353535, #080808);
+  border: 1px solid #373737;
+  font: 13px var(--mono);
+}
+.manifest > div,
+.signal > div {
+  justify-content: space-between;
+  margin: 14px 0 0;
+}
+.manifest svg,
+.signal svg {
+  width: 100%;
+  margin: 8% 0;
+}
+.manifest rect {
+  transition: fill 0.45s;
+}
+.manifest button,
+.signal button {
+  padding: 10px;
+  border: 1px solid #666;
+}
+.manifest button[aria-pressed="true"] {
+  background: white;
+  color: black;
+}
+.manifest span {
+  color: #bbb;
+  font-size: 11px;
+}
+.manifest b {
+  display: block;
+  font: 18px var(--mono);
+  color: white;
+  margin-top: 4px;
+}
+.signal svg {
+  background-size: 20px 20px;
+  background-image:
+    linear-gradient(#ffffff12 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff12 1px, transparent 1px);
+}
+.signal g {
+  animation: trace 4s linear infinite;
+}
+@keyframes trace {
+  to {
+    transform: translateX(-480px);
+  }
+}
+.actions,
+.switches {
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 28px 0;
+}
+.switches button {
+  border-bottom: 1px solid transparent;
+  padding: 10px 0;
+  color: #aaa;
+}
+.white .switches button {
+  color: #555;
+}
+.switches button[aria-pressed="true"] {
+  border-color: currentColor;
+  color: inherit;
+  font-weight: 600;
+}
+.orbitLayout,
+.readout,
+.exhibit {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  align-items: center;
+  gap: 6vw;
+}
+.orbit {
+  position: relative;
+  perspective: 800px;
+  touch-action: pan-y;
+  height: clamp(360px, 38vw, 600px);
+  cursor: grab;
+  isolation: isolate;
+  background: radial-gradient(ellipse, #191919, transparent 68%);
+}
+.orbit svg,
+.orbit button,
+.orbit em {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.orbit em {
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font: 36px var(--serif);
+  letter-spacing: -0.14em;
+}
+.orbit button {
+  font: 13px var(--mono);
+  white-space: nowrap;
+  border: 1px solid #777;
+  border-radius: 30px;
+  padding: 12px 15px;
+  background: #111;
+  transition: background 0.2s;
+}
+.orbit button[aria-pressed="true"] {
+  background: #fff;
+  color: #111;
+}
+.orbit line {
+  stroke: #bbb;
+  stroke-dasharray: 2 7;
+  animation: transmit 1.5s infinite linear;
+}
+@keyframes transmit {
+  to {
+    stroke-dashoffset: -45;
+  }
+}
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px 0;
+  padding: 30px 0;
+}
+.pipeline button {
+  text-align: left;
+  position: relative;
+  font-size: 14px;
+  line-height: 1.3;
+  padding-right: 10px;
+}
+.pipeline b {
+  font: 12px var(--mono);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  margin-bottom: 10px;
+}
+.pipeline button:before {
+  content: "";
+  position: absolute;
+  left: 36px;
+  top: 18px;
+  width: calc(100% - 36px);
+  height: 1px;
+  background: #999;
+}
+.pipeline button:last-child:before {
+  display: none;
+}
+.pipeline button[aria-current] b,
+.console .pill {
+  background: #080808;
+  color: white;
+}
+.pipeline button[aria-current]:not(:last-child):after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 36px;
+  width: 7px;
+  height: 7px;
+  background: black;
+  border-radius: 50%;
+  animation: pulse 0.75s infinite ease-in-out;
+}
+@keyframes pulse {
+  to {
+    left: 98%;
+  }
+}
+.pipeline button:disabled {
+  color: #666;
+  cursor: default;
+}
+.pipeline button[aria-pressed="true"] {
+  font-weight: 700;
+}
+.readout {
+  grid-template-columns: 1fr 1.25fr;
+  align-items: start;
+  gap: 4vw;
+  border-block: 1px solid #bbb;
+  padding: 28px 0;
+}
+.readout > div {
+  min-width: 0;
+}
+.readout ol {
+  margin-top: 18px;
+}
+.readout li {
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #ccc;
+  font-size: 14px;
+}
+.readout li span {
+  font: 11px var(--mono);
+}
+.readout p {
+  font-size: 17px;
+  min-height: 54px;
+  margin: 15px 0;
+}
+.readout pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.6 var(--mono);
+  color: #eee;
+  background: #111;
+  padding: 20px;
+  min-height: 175px;
+}
+.exhibit {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 4vw;
+}
+.exhibit .win {
+  display: block;
+  padding: 32px 0;
+  background: none;
+}
+.exhibit .win:nth-child(2) {
+  min-height: 360px;
+  padding: 12% 8%;
+  background: radial-gradient(ellipse at top, #343434, transparent 80%);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+}
+.exhibit .win:nth-child(2) h3 {
+  font-size: clamp(50px, 5.4vw, 105px);
+}
+.journey {
+  max-width: 600px;
+}
+.job summary {
+  justify-content: flex-start;
+}
+.job summary span {
+  flex: 1;
+}
+.job summary:after {
+  margin-left: auto;
+}
+.job summary span small {
+  display: block;
+  margin-top: 12px;
+}
+.job.current {
+  color: white;
+}
+.job p {
+  max-width: 750px;
+}
+#contact h2 {
+  font-size: clamp(46px, 11vw, 200px);
+}
+.case {
+  max-width: 1280px;
+  padding-top: 84px;
+}
+.case h1 {
+  margin-bottom: 24px;
+}
+.case h2 {
+  font-size: clamp(36px, 4vw, 64px);
+  margin: 58px 0 22px;
+}
+.case > p {
+  max-width: 740px;
+}
+.case .example {
+  margin: 60px 0;
+  padding: 5%;
+}
+.example h2 {
+  margin-top: 0;
+}
+.blueprint {
+  display: flex;
+  gap: 24px;
+  padding: 22px 0;
+}
+.blueprint li {
+  flex: 1;
+  position: relative;
+  padding: 14px 0;
+  border-top: 1px solid #888;
+}
+.blueprint small {
+  display: block;
+  margin-bottom: 14px;
+}
+.blueprint li:not(:last-child):after {
+  content: "→";
+  position: absolute;
+  top: -14px;
+  right: -21px;
+  color: #ccc;
+}
+@media (max-width: 950px) {
+  .feature,
+  .feature:nth-of-type(even),
+  .orbitLayout,
+  .readout,
+  .exhibit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature:nth-of-type(even) > figure {
+    order: 0;
+  }
+  .feature {
+    padding: 48px 0;
+  }
+  .orbit {
+    max-width: 620px;
+    width: 100%;
+    margin: auto;
+  }
+  .indexBar {
+    top: 10px;
+  }
+  .blueprint {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .blueprint li {
+    display: flex;
+    gap: 18px;
+    align-items: baseline;
+    padding: 14px 0;
+  }
+  .blueprint li:not(:last-child):after {
+    content: "↓";
+    right: 10px;
+    top: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .pipeline {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .manifest,
+  .signal {
+    padding: 6%;
+    font-size: 11px;
+  }
+  .manifest button {
+    padding: 7px;
+  }
+  .orbit button {
+    font-size: 11px;
+    padding: 10px 8px;
+  }
+  .readout {
+    gap: 24px;
+  }
+  .job summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .job summary:after {
+    grid-area: 1/2;
+  }
+  .job summary > small {
+    grid-row: 2;
+  }
+  .switches {
+    gap: 8px 16px;
+    font-size: 14px;
+  }
+  .faces a:after {
+    white-space: normal;
+    max-width: 105px;
+  }
+  .case .indexBar {
+    left: 6%;
+    right: auto;
+  }
+  .case h1 {
+    font-size: clamp(36px, 10vw, 55px);
+  }
+  .case .example {
+    padding: 6%;
+  }
+  .exhibit .win:nth-child(2) {
+    min-height: 270px;
+  }
+  .back {
+    bottom: 14px;
+    right: 14px;
+  }
+}
+@media (max-width: 420px) {
+  section h2 {
+    font-size: clamp(38px, 11.6vw, 48px);
+  }
+  .manifest button,
+  .signal button {
+    min-height: 42px;
+  }
+  .indexBar {
+    max-width: 94vw;
+    font-size: 12px;
+  }
+  .indexBar > a {
+    white-space: nowrap;
+  }
+  .copy .pill {
+    padding-inline: 12px;
+  }
+  .copy > div {
+    gap: 14px;
+  }
 }

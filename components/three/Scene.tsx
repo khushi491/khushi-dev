@@ -1,7 +1,8 @@
 "use client";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useLoader } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { useRef, useMemo, useEffect, useLayoutEffect } from "react";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Opening } from "./Opening";
 import { Flight, project } from "./Flight";
 import * as T from "three";
@@ -18,52 +19,28 @@ const up = new T.Vector3(0, 1, 0);
 const targets = angles.map((a) =>
   new T.Quaternion().setFromEuler(new T.Euler(...a)).invert(),
 );
-const normals = angles.map((a) =>
-  new T.Vector3(0, 0, 1).applyEuler(new T.Euler(...a)),
-);
 const patterns = ["4", "26", "246", "0268", "02468", "023568"];
-function marble() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 1024;
-  const ctx = c.getContext("2d")!,
-    data = ctx.createImageData(1024, 1024);
-  const table = Float32Array.from({ length: 65536 }, () => Math.random() - 0.5);
-  function noise(x: number, y: number) {
-    const i = Math.floor(x),
-      j = Math.floor(y),
-      u = x - i,
-      v = y - j,
-      k = i + 256 * j + 32768;
-    return (
-      (table[k & 65535] * (1 - u) + table[(k + 1) & 65535] * u) * (1 - v) +
-      (table[(k + 256) & 65535] * (1 - u) + table[(k + 257) & 65535] * u) * v
-    );
-  }
-  for (let i = 0; i < 1048576; i++) {
-    const x = (i % 1024) / 230,
-      y = (i >> 10) / 230;
-    let n = 0;
-    for (let f = 1; f < 512; f *= 2) n += noise(x * f, y * f) / f ** 0.89;
-    const a = Math.abs(Math.sin(x * 2.1 + y * 3 + n * 3.1)),
-      b = Math.abs(Math.sin(x * 5 - y * 2 + n * 4));
-    data.data.fill(
-      14 +
-        13 * n +
-        Math.random() * 8 +
-        (95 * Math.exp(-a * 70) +
-          20 * Math.exp(-a * 8) +
-          52 * Math.exp(-b * 105)) *
-          (0.65 + n),
-      4 * i,
-      4 * i + 3,
-    );
-    data.data[i * 4 + 3] = 255;
-  }
-  ctx.putImageData(data, 0, 0);
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  return tex;
+// Bake all 21 placements once. Each surface now takes one draw per scene.
+function inlays(source: T.BufferGeometry) {
+  const parts = patterns.flatMap((pattern, i) =>
+    pattern.split("").map((j) =>
+      source
+        .clone()
+        .translate(
+          ((+j % 3) - 1) * 0.535,
+          (Math.floor(+j / 3) - 1) * 0.535,
+          1.003,
+        )
+        .applyQuaternion(targets[i].clone().invert()),
+    ),
+  );
+  const combined = mergeGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  source.dispose();
+  return combined;
 }
+const rim = inlays(new T.RingGeometry(0.15, 0.171, 48));
+const pip = inlays(new T.CircleGeometry(0.15, 48));
 type Props = {
   active: boolean;
   end: boolean;
@@ -86,7 +63,8 @@ function Model({
   const root = useRef<T.Group>(null!),
     shell = useRef<T.Group>(null!),
     light = useRef<T.PointLight>(null!);
-  const material = useMemo(() => marble(), []);
+  const material = useLoader(T.TextureLoader, "/marble.webp");
+
   const ref = useRef(
     useMemo(
       () => ({
@@ -128,7 +106,6 @@ function Model({
       state.opening?.dispose();
       state.opening = null;
       state.flight?.dispose();
-      material.dispose();
     };
   }, [material]);
   // Navigation can suspend the frame loop before the next tick.
@@ -182,6 +159,7 @@ function Model({
           size.height,
           s.q,
           light.current,
+          anchor.current!.parentElement!,
         )
       )
         return;
@@ -189,7 +167,7 @@ function Model({
       s.opening = null;
       delete html.dataset.opening;
       for (const key of ["--entry", "--studio", "--glow"])
-        html.style.removeProperty(key);
+        anchor.current!.parentElement!.style.removeProperty(key);
       r.quaternion.copy(s.q);
       r.position.y = 0;
     }
@@ -338,33 +316,17 @@ function Model({
           <RoundedBox args={[2, 2, 2]} radius={0.16} smoothness={6}>
             <meshStandardMaterial
               map={material}
+              map-colorSpace={T.SRGBColorSpace}
               roughness={0.36}
               metalness={0.08}
             />
           </RoundedBox>
-          {angles.map((angle, i) => (
-            <group key={i} rotation={angle} position={normals[i]}>
-              {patterns[i].split("").map((j) => (
-                <group
-                  key={j}
-                  position={[
-                    ((+j % 3) - 1) * 0.535,
-                    (Math.floor(+j / 3) - 1) * 0.535,
-                    0.003,
-                  ]}
-                >
-                  <mesh>
-                    <ringGeometry args={[0.15, 0.171, 48]} />
-                    <meshStandardMaterial color="#444" roughness={0.38} />
-                  </mesh>
-                  <mesh>
-                    <circleGeometry args={[0.15, 48]} />
-                    <meshStandardMaterial color="white" emissive="#aaa" />
-                  </mesh>
-                </group>
-              ))}
-            </group>
-          ))}
+          <mesh geometry={rim} name="rims">
+            <meshStandardMaterial color="#444" roughness={0.38} />
+          </mesh>
+          <mesh geometry={pip} name="pips">
+            <meshStandardMaterial color="white" emissive="#aaa" />
+          </mesh>
         </group>
       </group>
     </>

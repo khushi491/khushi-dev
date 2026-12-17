@@ -9,6 +9,7 @@ await page.setContent(
     .slice(0, 3)
     .map((x) => x.replace(/mailto:|https:\/\//, ""))
     .join(" · ")}</div><h2>Selected experience</h2>${jobs
+    .filter(([, , , body]) => body)
     .slice(1)
     .map(
       ([a, b, c, d]) =>

@@ -60,7 +60,12 @@ export class Opening {
     const inverse = new T.Matrix4().copy(shell.matrixWorld).invert();
     const samples: number[] = [];
     const point = new T.Vector3();
-    const count = innerWidth < 760 ? 6000 : 14500;
+    const count =
+      navigator.hardwareConcurrency <= 4
+        ? 4200
+        : innerWidth < 760
+          ? 6000
+          : 14500;
     shell.traverse((mesh) => {
       if (!(mesh instanceof T.Mesh)) return;
       const matrix = new T.Matrix4().multiplyMatrices(
@@ -68,7 +73,10 @@ export class Opening {
         mesh.matrixWorld,
       );
       const sampler = new MeshSurfaceSampler(mesh).build();
-      const n = mesh.parent === shell ? count : Math.round(count / 280);
+      const n =
+        mesh.name === "rims" || mesh.name === "pips"
+          ? Math.round(count * 0.075)
+          : count;
       for (let i = 0; i < n; i++) {
         sampler.sample(point);
         point.applyMatrix4(matrix);
@@ -126,6 +134,7 @@ export class Opening {
     h: number,
     goal: T.Quaternion,
     light: T.PointLight,
+    studio: HTMLElement,
   ) {
     // Render both shader programs once before starting the visible clock.
     if (this.started) this.elapsed += Math.min(dt, 0.16);
@@ -144,13 +153,13 @@ export class Opening {
     );
     root.position.y = 0.32 * (1 - ease(t, 0, 0.86));
     light.intensity = 46 * ease(t, 0, 0.68);
-    html.style.setProperty("--entry", String(ease(t, 0, 0.52)));
-    html.style.setProperty("--studio", String(ease(t, 1.34, 2.55)));
-    html.style.setProperty(
+    studio.style.setProperty("--entry", String(ease(t, 0, 0.52)));
+    studio.style.setProperty("--studio", String(ease(t, 1.34, 2.55)));
+    studio.style.setProperty(
       "--glow",
       String(0.24 * ease(t, 0, 0.62) * (1 - ease(t, 0.86, 1.74))),
     );
-    if (t > 1.73 && html.dataset.opening !== "assemble")
+    if (t > 1.55 && html.dataset.opening !== "assemble")
       html.dataset.opening = "assemble";
     return t >= lengthSeconds;
   }

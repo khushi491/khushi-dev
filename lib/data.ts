@@ -21,24 +21,30 @@ export const links: Record<string, string> = {
   Résumé: "/resume/Khushi-Parmar.pdf",
 };
 export const jobs = [
+  [
+    "Independent software engineer",
+    "Founder-led projects",
+    "Dec 2025 – Present",
+    "I own the system design, database models, APIs, tests and deployment for full-stack products. In ArcPay I separated intent parsing from settlement. In FreightClaw I built exception workflows with operator approval.",
+  ],
   ["Governsai", "", "", ""],
   [
     "Stealth startup",
     "Full Stack Developer",
     "Feb 2024 – Aug 2025",
-    "Built React and Node.js marketplace workflows for product listings, wallet connectivity and ownership verification.",
+    "I built React and Node.js marketplace workflows for listings and transactions. I integrated wallet connectivity and NFT ownership verification through backend services and REST APIs.",
   ],
   [
     "Webforest LLP",
     "Full Stack Developer",
     "Nov 2022 – Dec 2023",
-    "Built Node.js and Python services, migrated services to GCP and automated releases using Docker and Kubernetes.",
+    "I built Node.js and Python APIs and led the migration of three services to GCP. I set up Docker and Kubernetes delivery pipelines so releases ran the same checks before deployment.",
   ],
   [
     "Wedowebapps LLC",
     "React.js Developer",
     "May 2021 – Nov 2022",
-    "Developed reusable TypeScript components, standardized Redux patterns and improved loading with code splitting.",
+    "I developed a library of over 20 reusable React and TypeScript components. Shared props and Redux patterns kept feature teams aligned. Code splitting let the first screen load without downloading every feature.",
   ],
 ];
 export const skills = {
@@ -108,7 +114,9 @@ export const projects: Project[] = [
     problem:
       "Research protocols can be difficult for patients to read and compare.",
     flow: "Trial discovery → structured results → plain-language summary → coordinator review",
-    tech: "AI-assisted search, multilingual text-to-speech",
+    tech: "Node.js, Express, ClinicalTrials.gov API, Claude, ElevenLabs",
+    credit:
+      "I committed the patient search interface, coordinator view and Node.js server to my TrialFinder repository. The team built this prototype at Claude Build Day.",
     challenge:
       "A readable summary still needs to preserve the distinction between a potential match and confirmed eligibility.",
     result:
@@ -124,9 +132,57 @@ export const projects: Project[] = [
     problem:
       "City officials need to make sense of local business information during an emergency.",
     flow: "Business information → BigQuery → Gemini agent → advisory review",
-    tech: "Google Gemini, Agent Development Kit, BigQuery",
+    tech: "Python, FastAPI, Google Gemini, Agent Development Kit, BigQuery, Docker, Cloud Run",
+    credit:
+      "I integrated the data, proof-of-concept and test branches in the team repository. The workbench connects business graph evidence to a memo for the grant officer.",
+    repo: "https://github.com/khushi491/NYC-13",
+    demo: "https://main-street-relief-advisor-510970773296.us-central1.run.app/",
     challenge:
       "Advisory output needs to be understandable to the official who makes the decision.",
-    result: "Team 7 Tokens won Google AI Arena NYC.",
+    result:
+      "First place team at the Google Cloud Agents for Impact regional hackathon in New York.",
+  },
+
+  {
+    slug: "vitalsense",
+    name: "VitalSense",
+    category: "Real-time health visualization",
+    overview:
+      "A hackathon prototype that pairs live health signals with a conversational nurse interface.",
+    problem:
+      "A stream of changing measurements is difficult to follow while asking questions about it.",
+    flow: "Signal stream → WebSocket → React state → Live chart → Nurse interface",
+    credit:
+      "I designed and shipped the React frontend in 48 hours, including the real-time visualizations and conversational interface.",
+    tech: "React, WebSockets",
+    challenge:
+      "Polling is simple but introduces gaps between updates. A persistent connection allows the interface to follow incoming measurements while keeping the conversation visible.",
+    result: "VitalSense received a top prize at the Antler Hackathon.",
+  },
+];
+export const events = [
+  {
+    title: "Google AI Arena NYC",
+    status: "First place team",
+    project: 3,
+    body: "Team 7 Tokens · Google Cloud Agents for Impact regional hackathon. The team used a business graph to trace how a closure might affect nearby suppliers.",
+  },
+  {
+    title: "Dell × NVIDIA Hackathon",
+    status: "Participant",
+    project: null,
+    body: "Hackathon participation",
+  },
+  {
+    title: "Claude Build Day",
+    status: "Participant",
+    project: 2,
+    body: "Our team built TrialFinder, a multilingual clinical research prototype with a coordinator review step.",
+  },
+  {
+    title: "Antler Hackathon",
+    status: "Top prize",
+    project: 4,
+    body: "VitalSense brought a streaming health dashboard and a conversational nurse interface together in a 48-hour build.",
   },
 ];

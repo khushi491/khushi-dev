@@ -22,11 +22,20 @@ try {
         const html = document.documentElement;
         const state = html?.dataset.opening || "idle";
         if (state !== phases.at(-1)) phases.push(state);
-        if (html?.style.getPropertyValue("--entry") && state !== "idle") {
+        if (
+          document
+            .querySelector(".hero .art")
+            ?.style.getPropertyValue("--entry") &&
+          state !== "idle"
+        ) {
           marks.push([
             performance.now(),
-            html.style.getPropertyValue("--entry"),
-            html.style.getPropertyValue("--studio"),
+            document
+              .querySelector(".hero .art")
+              .style.getPropertyValue("--entry"),
+            document
+              .querySelector(".hero .art")
+              .style.getPropertyValue("--studio"),
           ]);
         }
       }).observe(document, {
@@ -52,8 +61,9 @@ try {
     ]) {
       await page.waitForFunction(
         ([k, l]) =>
-          Number(document.documentElement.style.getPropertyValue(k)) > l ||
-          !document.documentElement.dataset.opening,
+          Number(
+            document.querySelector(".hero .art").style.getPropertyValue(k),
+          ) > l || !document.documentElement.dataset.opening,
         [key, level],
       );
       await page.screenshot({ path: "/private/tmp/" + name + width + ".png" });

@@ -14,7 +14,7 @@ import {
   MoveHorizontal,
   Globe,
 } from "lucide-react";
-import { ids, names, skills } from "../lib/data";
+import { ids, names } from "../lib/data";
 let scrollEngine: import("lenis").default | undefined;
 const icons = [Dice1, Dice2, Dice3, Dice4, Dice5, Dice6];
 const Scene = dynamic(() => import("./three/Scene"), {
@@ -197,7 +197,7 @@ export function Stage({ end = false }: { end?: boolean }) {
                   <a
                     key={id}
                     aria-label={names[i]}
-                    title={names[i]}
+                    data-tip={names[i]}
                     href={"#" + id}
                     onClick={(e) => {
                       e.preventDefault();
@@ -220,89 +220,6 @@ export function Stage({ end = false }: { end?: boolean }) {
     </div>
   );
 }
-export function Network() {
-  const [index, pick] = useState(0);
-  return (
-    <>
-      <div className="tabs">
-        {Object.keys(skills).map((s, i) => (
-          <button key={s} aria-pressed={index === i} onClick={() => pick(i)}>
-            {s}
-          </button>
-        ))}
-      </div>
-      <div className="network">
-        {Object.values(skills).map((v, i) => (
-          <div key={i} className={index === i ? "lit" : ""}>
-            {v.split(",").map((x) => (
-              <span key={x}>{x}</span>
-            ))}
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-const steps = [
-  [
-    "User intent",
-    "“Prepare a review for invoice A17 if the freight charges differ.”",
-  ],
-  [
-    "Agent",
-    "A retrieval agent finds the bill of lading and invoice in the sample records. A second agent compares their line items.",
-  ],
-  [
-    "Tool selection",
-    "The coordinator selects the allowed MCP tool draft_exception. Booking and payment tools are outside its permissions.",
-  ],
-  [
-    "Deterministic execution",
-    "Code compares 125000 cents with 110000 cents. The $150 difference triggers a draft. Approve creating a simulated review?",
-  ],
-  [
-    "Validation",
-    "The validator checks the invoice ID, amounts and approval record against the retrieved documents.",
-  ],
-  [
-    "Result",
-    "Review A17 created in this simulation. No payment or booking was made.",
-  ],
-];
-export function Lab() {
-  const [s, next] = useState(0);
-  return (
-    <div className="lab">
-      <small>Interactive demonstration / Freight review</small>
-      <ol>
-        {steps.map(([name], i) => (
-          <li key={name} aria-current={i === s ? "step" : undefined}>
-            0{i + 1} / {name}
-          </li>
-        ))}
-      </ol>
-      <p aria-live="polite">{steps[s][1]}</p>
-      <button className="pill" onClick={() => next((s + 1) % 6)}>
-        {
-          [
-            "Run simulation",
-            "Select tool",
-            "Calculate difference",
-            "Approve draft",
-            "Show result",
-            "Restart",
-          ][s]
-        }{" "}
-        →
-      </button>
-      {s === 3 && (
-        <button className="ml-6" onClick={() => next(0)}>
-          Cancel
-        </button>
-      )}
-    </div>
-  );
-}
 export function Motion() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -320,11 +237,34 @@ export function Motion() {
       if (document.documentElement.hasAttribute("data-flight")) lenis.stop();
       lenis.on("scroll", ScrollTrigger.update);
       const ctx = gsap.context(() => {
+        gsap.utils.toArray<HTMLElement>("#work figure").forEach((el) =>
+          gsap.fromTo(
+            el,
+            { clipPath: "inset(10% 5% 10% 5%)", rotateX: 5 },
+            {
+              clipPath: "inset(0% 0% 0% 0%)",
+              rotateX: 0,
+              scrollTrigger: {
+                trigger: el,
+                start: "top 95%",
+                end: "center 58%",
+                scrub: 0.4,
+              },
+            },
+          ),
+        );
+        gsap.utils.toArray<HTMLElement>(".job").forEach((el) =>
+          ScrollTrigger.create({
+            trigger: el,
+            start: "top 62%",
+            end: "bottom 38%",
+            toggleClass: "current",
+          }),
+        );
         document
           .querySelectorAll("section h2,.job,.win,.bio p,article")
           .forEach((el) =>
             gsap.from(el, {
-              opacity: 0.15,
               y: 30,
               duration: 0.65,
               scrollTrigger: { trigger: el, start: "top 96%" },

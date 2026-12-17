@@ -39,7 +39,11 @@ try {
     });
     await page.evaluate(() => scrollTo(0, 0));
   }
-  for (let i = 0; i < 5; i++) await page.locator(".lab .pill").click();
+  await page.locator("#lab .pill").click();
+  await page
+    .getByRole("button", { name: "Approve draft", exact: false })
+    .click();
+  await page.getByText(/Review A17 created/).waitFor();
   assert(await page.getByText(/Review A17 created/).count());
   await page.getByRole("button", { name: "Backend", exact: true }).click();
   assert(await page.locator(".lit").getByText("FastAPI").count());
