@@ -160,27 +160,39 @@ export const projects: Project[] = [
     result: "VitalSense received a top prize at the Antler Hackathon.",
   },
 ];
-export const events = [
+export const events: {
+  title: string;
+  status: string;
+  project: number | null;
+  body: string;
+  date?: string;
+  post?: string;
+  photos?: { src: string; alt: string }[];
+}[] = [
   {
     title: "Google AI Arena NYC",
+    date: "December 8, 2026",
     status: "First place team",
     project: 3,
     body: "Team 7 Tokens · Google Cloud Agents for Impact regional hackathon. The team used a business graph to trace how a closure might affect nearby suppliers.",
   },
   {
     title: "Dell × NVIDIA Hackathon",
+    date: "August 22, 2026",
     status: "Participant",
     project: null,
-    body: "Hackathon participation",
+    body: "Local AI on Dell Pro Max with GB10 · New York City",
   },
   {
     title: "Claude Build Day",
+    date: "October 8, 2026",
     status: "Participant",
     project: 2,
     body: "Our team built TrialFinder, a multilingual clinical research prototype with a coordinator review step.",
   },
   {
     title: "Antler Hackathon",
+    date: "October 25, 2025",
     status: "Top prize",
     project: 4,
     body: "VitalSense brought a streaming health dashboard and a conversational nurse interface together in a 48-hour build.",

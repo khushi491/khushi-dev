@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { Cube } from "./Dimensions";
 import { projects } from "../lib/data";
 const nodes: Record<string, [string, number, string][]> = {
   Frontend: [
@@ -60,7 +61,11 @@ export default function Network() {
       last = 0,
       visible = false;
     const buttons = Array.from(el.querySelectorAll("button")),
-      lines = el.querySelectorAll("line");
+      lines = el.querySelectorAll("line"),
+      sparks = el.querySelectorAll("circle");
+    const startTime = performance.now();
+    const rotation = Object.keys(nodes).indexOf(category) * 0.49;
+    const coords = buttons.map(() => [0, 0]);
     function render(now: number) {
       const w = el.clientWidth,
         h = el.clientHeight;
@@ -68,9 +73,14 @@ export default function Network() {
         t += Math.min(now - last, 50) * 0.00013;
       last = now;
       buttons.forEach((button, i) => {
-        const angle = (i * Math.PI * 2) / buttons.length + t;
-        const z = Math.sin(angle) * 0.76;
-        const k = 1 / (1 - z * 0.22),
+        const mix = motion.matches
+          ? 1
+          : 1 -
+            Math.pow(1 - Math.min(1, Math.max(0, now - startTime) / 740), 3);
+        const angle =
+          (i * Math.PI * 2) / buttons.length + t + rotation - 0.48 * (1 - mix);
+        const z = Math.sin(angle + rotation) * 0.72;
+        const k = (0.58 + 0.42 * mix) / (1 - z * 0.15),
           a = w / 2 + Math.cos(angle) * w * (w < 400 ? 0.31 : 0.34) * k,
           b = h / 2 + Math.sin(angle) * h * 0.34 * k;
         button.style.transform =
@@ -81,8 +91,21 @@ export default function Network() {
           "px," +
           z * 65 +
           "px) translate(-50%,-50%)";
+        coords[i][0] = a;
+        coords[i][1] = b;
+        const u = motion.matches ? 0.5 : (i * 0.37 + now * 0.00048) % 1;
+        sparks[i].setAttribute("cx", String(w / 2 + (a - w / 2) * u));
+        sparks[i].setAttribute("cy", String(h / 2 + (b - h / 2) * u));
         lines[i].setAttribute("x2", String(a));
         lines[i].setAttribute("y2", String(b));
+      });
+      coords.forEach(([a, b], i) => {
+        const line = lines[buttons.length + i],
+          next = coords[(i + 1) % coords.length];
+        line.setAttribute("x1", String(a));
+        line.setAttribute("y1", String(b));
+        line.setAttribute("x2", String(next[0]));
+        line.setAttribute("y2", String(next[1]));
       });
       if (visible && !motion.matches) raf = requestAnimationFrame(render);
     }
@@ -145,8 +168,16 @@ export default function Network() {
             {list.map(([n]) => (
               <line key={n} x1="50%" y1="50%" />
             ))}
+            {list.map(([n]) => (
+              <line className="rim" key={"rim" + n} />
+            ))}
+            {list.map(([n]) => (
+              <circle r="2" fill="white" key={"spark" + n} />
+            ))}
           </svg>
-          <em>KP</em>
+          <em>
+            <Cube />
+          </em>
           {list.map(([n], i) => (
             <button key={n} aria-pressed={i === active} onClick={() => set(i)}>
               {n}

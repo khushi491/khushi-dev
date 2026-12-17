@@ -1,3 +1,4 @@
+import { Gallery, Layers, Cube, EventPhotos } from "../components/Dimensions";
 import Link from "next/link";
 import { Stage, Motion } from "../components/Experience";
 import Network from "../components/Network";
@@ -37,14 +38,7 @@ export default function Home() {
         <small>01 / Identity</small>
         <h2>I build systems that turn ideas into action.</h2>
         <div className="pair">
-          <div className="wire" aria-hidden>
-            {Array.from({ length: 10 }, (_, i) => (
-              <i
-                key={i}
-                style={{ transform: "translateZ(" + i * 14 + "px)" }}
-              />
-            ))}
-          </div>
+          <Layers />
           <div className="bio">
             <p>
               I’m Khushi Parmar, a full-stack developer based in the New York
@@ -66,27 +60,31 @@ export default function Home() {
         </div>
       </section>
       <section id="work" tabIndex={-1}>
-        <small>02 / Portfolio</small>
-        <h2>Selected work.</h2>
-        {projects.map((p) => (
-          <article key={p.slug} className="pair feature">
-            <Art id={p.slug} />
-            <div>
-              <small>{p.category}</small>
-              <h3>{p.name}</h3>
-              <p>{p.overview}</p>
-              <details className="contribution">
-                <summary>Engineering notes</summary>
-                <p>{p.credit}</p>
-                <small>{p.tech}</small>
-              </details>
-              <a className="under" href={"/projects/" + p.slug + "/"}>
-                <span className="sr-only">{p.name} </span>View case study{" "}
-                <ArrowUpRight size={17} />
-              </a>
-            </div>
-          </article>
-        ))}
+        <Gallery>
+          {projects.map((p) => (
+            <article
+              id={"project-" + p.slug}
+              key={p.slug}
+              className="pair feature"
+            >
+              <Art id={p.slug} />
+              <div>
+                <small>{p.category}</small>
+                <h3>{p.name}</h3>
+                <p>{p.overview}</p>
+                <details className="contribution">
+                  <summary>Engineering notes</summary>
+                  <p>{p.credit}</p>
+                  <small>{p.tech}</small>
+                </details>
+                <a className="under" href={"/projects/" + p.slug + "/"}>
+                  <span className="sr-only">{p.name} </span>View case study{" "}
+                  <ArrowUpRight size={17} />
+                </a>
+              </div>
+            </article>
+          ))}
+        </Gallery>
         <details>
           <summary>Project archive</summary>
           <p>
@@ -130,13 +128,21 @@ export default function Home() {
         <div className="exhibit">
           {events.map((e, i) => (
             <div className="win" key={e.title}>
+              <Cube number={5} />
               <small>
-                0{i + 1} / {e.status}
+                0{i + 1} / {e.status} {e.date && " · " + e.date}
               </small>
               <h3>{e.title}</h3>
+              <EventPhotos event={i} />
+              {e.post && (
+                <a className="under" href={e.post}>
+                  Original post ↗
+                </a>
+              )}
+              {e.project === null && <p>{e.body}</p>}
               {e.project !== null && (
                 <>
-                  <Art id={projects[e.project].slug} />
+                  {!e.photos?.length && <Art id={projects[e.project].slug} />}
                   <p>{e.body}</p>
                   <a
                     className="under"
@@ -161,6 +167,7 @@ export default function Home() {
           <div className="track" />
           {jobs.map(([org, title, date, body]) => (
             <div key={org} className="job">
+              <Cube number={6} />
               {body ? (
                 <details>
                   <summary>

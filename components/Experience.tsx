@@ -155,6 +155,15 @@ export function Stage({ end = false }: { end?: boolean }) {
           </div>
         </div>
       )}
+      {end && (
+        <button
+          className="returnDie"
+          onClick={() => choose(0)}
+          aria-label="Return to the opening scene"
+        >
+          Back to dice ↑
+        </button>
+      )}
       <div className="art" ref={box}>
         <div className="dust" />
         <div className="floor" />
@@ -237,39 +246,172 @@ export function Motion() {
       if (document.documentElement.hasAttribute("data-flight")) lenis.stop();
       lenis.on("scroll", ScrollTrigger.update);
       const ctx = gsap.context(() => {
-        gsap.utils.toArray<HTMLElement>("#work figure").forEach((el) =>
-          gsap.fromTo(
-            el,
-            { clipPath: "inset(10% 5% 10% 5%)", rotateX: 5 },
-            {
-              clipPath: "inset(0% 0% 0% 0%)",
-              rotateX: 0,
+        const mm = gsap.matchMedia();
+        mm.add("(max-width: 760px)", () => {
+          gsap
+            .timeline({
               scrollTrigger: {
-                trigger: el,
-                start: "top 95%",
-                end: "center 58%",
-                scrub: 0.4,
+                trigger: ".specimen",
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 0.3,
+              },
+            })
+            .fromTo(
+              ".slices",
+              { "--spread": 0 },
+              { "--spread": 0.65, duration: 1 },
+            )
+            .to(".specimen", { "--fold": 1, duration: 1 }, 1.25);
+        });
+        mm.add("(min-width: 761px)", () => {
+          gsap.fromTo(
+            ".slices",
+            { "--spread": 0, rotateZ: -20 },
+            {
+              "--spread": 1,
+              rotateZ: -37,
+              scrollTrigger: {
+                trigger: "#about",
+                start: "top 72%",
+                end: "center 48%",
+                scrub: 0.35,
               },
             },
-          ),
-        );
-        gsap.utils.toArray<HTMLElement>(".job").forEach((el) =>
+          );
+          gsap.to(".specimen", {
+            "--fold": 1,
+            scrollTrigger: {
+              trigger: "#about",
+              start: "center 38%",
+              end: "bottom 10%",
+              scrub: 0.35,
+            },
+          });
+          gsap.utils.toArray<HTMLElement>(".win").forEach((el) => {
+            gsap.fromTo(
+              el,
+              { z: -330, rotateY: el.matches(":nth-child(odd)") ? 19 : -19 },
+              {
+                z: 0,
+                rotateY: 0,
+                ease: "power2.out",
+                scrollTrigger: {
+                  trigger: el,
+                  start: "top bottom",
+                  end: "center 52%",
+                  scrub: 0.45,
+                },
+              },
+            );
+          });
+        });
+        gsap.utils.toArray<HTMLElement>(".job,.bio p").forEach((el) => {
           ScrollTrigger.create({
             trigger: el,
-            start: "top 62%",
-            end: "bottom 38%",
+            start: "top 65%",
+            end: "bottom 36%",
             toggleClass: "current",
+          });
+          gsap.from(el, {
+            rotateX: 14,
+            y: 44,
+            transformOrigin: "center bottom",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 100%",
+              end: "top 65%",
+              scrub: 0.36,
+            },
+          });
+        });
+        gsap.utils.toArray<HTMLElement>("section:not(#work) h2").forEach((el) =>
+          gsap.from(el, {
+            clipPath: "inset(0 0 100% 0)",
+            yPercent: 24,
+            scrollTrigger: {
+              trigger: el,
+              start: "top 99%",
+              end: "top 72%",
+              scrub: 0.34,
+            },
           }),
         );
-        document
-          .querySelectorAll("section h2,.job,.win,.bio p,article")
-          .forEach((el) =>
-            gsap.from(el, {
-              y: 30,
-              duration: 0.65,
-              scrollTrigger: { trigger: el, start: "top 96%" },
-            }),
-          );
+        gsap.from("#contact h2", {
+          letterSpacing: ".045em",
+          scrollTrigger: {
+            trigger: "#contact",
+            start: "top 78%",
+            end: "bottom bottom",
+            scrub: 0.48,
+          },
+        });
+        gsap.utils.toArray<HTMLElement>(".win figure").forEach((el) =>
+          gsap.from(el, {
+            clipPath: "inset(0 32% 0 32%)",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 98%",
+              end: "center 69%",
+              scrub: 0.4,
+            },
+          }),
+        );
+        mm.add("(pointer:fine)", () => {
+          const x = gsap.quickTo(".pointerMark", "x", {
+            duration: 0.28,
+            ease: "power3.out",
+          });
+          const y = gsap.quickTo(".pointerMark", "y", {
+            duration: 0.28,
+            ease: "power3.out",
+          });
+          const marker = document.querySelector<HTMLElement>(".pointerMark")!;
+          const dust = document.querySelectorAll<HTMLElement>(".dust");
+          const stage = document.querySelector<HTMLElement>(".specimen")!;
+          let prev: HTMLElement | null = null;
+          function move(e: PointerEvent) {
+            const hit = (e.target as Element).closest<HTMLElement>(
+              ".pill,.resume,.transport button",
+            );
+            if (prev && prev !== hit)
+              gsap.to(prev, { x: 0, y: 0, duration: 0.42, overwrite: true });
+            prev = hit;
+            let mx = e.clientX,
+              my = e.clientY;
+            if (hit) {
+              const b = hit.getBoundingClientRect(),
+                dx = mx - b.x - b.width / 2,
+                dy = my - b.y - b.height / 2;
+              gsap.to(hit, {
+                x: dx * 0.1,
+                y: dy * 0.17,
+                duration: 0.25,
+                overwrite: true,
+              });
+              mx -= dx * 0.25;
+              my -= dy * 0.25;
+            }
+            marker.style.visibility = "visible";
+            x(mx);
+            y(my);
+            stage.style.setProperty(
+              "--lean",
+              (mx / innerWidth - 0.5) * 16 + "deg",
+            );
+            dust.forEach((el) =>
+              el.style.setProperty(
+                "--dust-x",
+                (mx / innerWidth - 0.5) * 23 + "px",
+              ),
+            );
+          }
+          window.addEventListener("pointermove", move);
+          return () => {
+            window.removeEventListener("pointermove", move);
+            if (prev) gsap.set(prev, { clearProps: "transform" });
+          };
+        });
         gsap.from(".track", {
           scaleY: 0,
           transformOrigin: "top",
@@ -292,5 +434,10 @@ export function Motion() {
       cleanup();
     };
   }, []);
-  return <div className="progress" />;
+  return (
+    <>
+      <div className="progress" />
+      <div className="pointerMark" aria-hidden />
+    </>
+  );
 }

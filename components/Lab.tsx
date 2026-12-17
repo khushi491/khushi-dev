@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import Flow from "./Flow";
 import { scenarios, execute, stages } from "../lib/lab";
 import { ArrowRight, Check } from "lucide-react";
 export default function Lab({ initial = 0 }: { initial?: number }) {
@@ -62,7 +63,8 @@ export default function Lab({ initial = 0 }: { initial?: number }) {
           </button>
         ))}
       </div>
-      <div className="pipeline">
+      <Flow step={step} running={running} denied={denied} />
+      <div className="pipeline" data-running={running}>
         {stages.map((label, i) => (
           <button
             key={label}

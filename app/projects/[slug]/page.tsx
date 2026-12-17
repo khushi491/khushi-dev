@@ -21,11 +21,13 @@ export default async function Case({ params }: Props) {
   return (
     <main className="case">
       <IndexBar project />
-      <Link href="/#work">← Selected work</Link>
+      <a href={"/#frame-" + slug}>← Selected work</a>
       <h1>{p.name}</h1>
       <small>{p.category}</small>
       <p>{p.overview}</p>
-      <Art id={slug} />
+      <div className="caseFrame">
+        <Art id={slug} />
+      </div>
       <div className="actions">
         {p.demo && (
           <a className="pill" href={p.demo}>

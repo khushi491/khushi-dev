@@ -48,6 +48,7 @@ export class Flight {
     root: T.Group,
     w: number,
     h: number,
+    private returning = false,
   ) {
     const x = (rect.x + rect.width / 2) / w,
       y = (rect.y + rect.height / 2) / h;
@@ -69,6 +70,13 @@ export class Flight {
       new T.Vector3(right, 0.695 - bank),
       new T.Vector3(0.5, 0.5),
     ];
+    if (returning)
+      this.path.points = [
+        new T.Vector3(x, y),
+        new T.Vector3(0.47, 0.56),
+        new T.Vector3(0.56, 0.4),
+        new T.Vector3(0.5, 0.5),
+      ];
     this.tween = gsap.to(this.clock, {
       t: duration,
       duration,
@@ -131,7 +139,14 @@ export class Flight {
     const x = this.pos.x * w,
       y = this.pos.y * h;
     root.position.y = this.startY * (1 - ease(t, 0, 0.45));
-    this.tumble(t, root, target);
+    if (this.returning) {
+      root.quaternion.slerpQuaternions(
+        this.orientation,
+        target,
+        ease(t, 0, aligned),
+      );
+      root.rotateY(-Math.PI * 2 * ease(t, 0, aligned));
+    } else this.tumble(t, root, target);
     const extent = Math.max(w, h);
     const side = Math.max(this.side, extent * 0.32);
     // Keep clear of the bounding sphere during the tumble. Once square

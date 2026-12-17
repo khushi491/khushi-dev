@@ -182,6 +182,7 @@ function Model({
           r,
           size.width,
           size.height,
+          end,
         );
       }
       const done = s.flight.sample(

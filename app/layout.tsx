@@ -2,6 +2,7 @@ import "@fontsource-variable/bodoni-moda";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+import "./dimensions.css";
 export const metadata = {
   title: "Khushi Parmar — AI Agent Engineer & Full-Stack Developer",
   description:

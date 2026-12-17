@@ -42,7 +42,8 @@ export default function IndexBar({ project = false }: { project?: boolean }) {
       }}
     >
       <button aria-expanded={open} onClick={() => toggle(!open)}>
-        {project ? "Case study" : labels[index]} <ChevronDown size={15} />
+        <span key={index}>{project ? "Case study" : labels[index]}</span>{" "}
+        <ChevronDown size={15} />
       </button>
       <a href={links.Résumé} download>
         Résumé <ArrowDownToLine size={15} />

@@ -24,3 +24,7 @@ Deploy the contents of out/ to a static host at the domain root with directory i
 The ArcPay capture comes from the test-wallet demo. TrialFinder and the grant advisor use public demo captures. The FreightClaw comparison and VitalSense chart are illustrative simulations. Add only approved event imagery. The portfolio ships its baked procedural texture at public/marble.webp. Regenerate with `node scripts/marble.mjs` using sharp installed alongside Next.js.
 
 With the local export running on port 3177, use Chrome and run `node tests/opening.mjs`, `node tests/dice.mjs`, `node tests/check.mjs`, and `node tests/portfolio.mjs` individually. The last test covers responsive layouts, navigation history, skill mappings, approvals, denial, image zoom, project pages and the résumé. Run `node --experimental-transform-types tests/tumble.mjs` for the independent motion checks.
+
+Run `node tests/story.mjs` against the same export for desktop and mobile section captures, gallery navigation, case-study return, approval animation and the closing dice. Cross-document image transitions use native View Transitions where supported. Smaller screens and reduced-motion layouts retain the vertical project list.
+
+To add verified event photography, place optimized originals under `public/achievements/`. In `lib/data.ts`, set the matching event's `post` to the original public URL and `photos` to an array of objects with a root-relative `src` and descriptive `alt`. The first image opens the full gallery. Keep project captures separate from event photography.
