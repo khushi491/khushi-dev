@@ -559,8 +559,92 @@
   font-size: 13px;
   padding: 6px;
 }
+#contact {
+  background: #000;
+  padding: 0;
+}
+.contactStage {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 0 54px;
+  overflow: clip;
+}
 #contact h2 {
-  white-space: nowrap;
+  width: 94%;
+  max-width: none;
+  font-size: min(14vw, 20svh);
+  font-weight: 800;
+  line-height: 1;
+  margin: 32px auto 0;
+}
+#contact h2 button {
+  display: block;
+  width: 100%;
+  height: 1em;
+  opacity: 1;
+  letter-spacing: inherit;
+}
+#contact h2 canvas {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+#contact h2[data-phase] button {
+  color: transparent;
+  outline-color: white;
+}
+.contactDetails :is(p, a) {
+  position: relative;
+  z-index: 3;
+  background: #000e;
+  box-shadow: 0 0 0 4px #000e;
+}
+.contactStage:has([data-phase="float"]) {
+  cursor: pointer;
+}
+.asciiHint {
+  display: none;
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  color: white;
+  background: black;
+  border: 1px solid #555;
+  border-radius: 20px;
+  padding: 9px 13px;
+  font: 11px var(--mono);
+  letter-spacing: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  #contact
+    h2:is([data-phase="ready"], [data-phase="float"])
+    button:hover
+    ~ .asciiHint {
+    display: block;
+  }
+}
+.contactDetails {
+  padding: 0 8%;
+}
+#contact p {
+  margin: clamp(16px, 3vh, 32px) auto;
+}
+@media (max-width: 640px) {
+  #contact h2 {
+    font-size: min(26vw, 15svh);
+  }
+  #contact h2 button {
+    height: 2em;
+  }
+  .contactDetails > div {
+    gap: 12px 16px;
+  }
 }
 .indexBar button span {
   animation: stepIn 0.46s var(--glide);
@@ -629,9 +713,6 @@
   .exhibit .manifest,
   .exhibit .signal {
     padding: 4%;
-  }
-  #contact h2 {
-    white-space: normal;
   }
 }
 @media (prefers-reduced-motion: reduce) {

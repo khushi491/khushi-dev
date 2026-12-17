@@ -1,3 +1,4 @@
+import ParticleHeading from "../components/ParticleHeading";
 import { Gallery, Layers, Cube, EventPhotos } from "../components/Dimensions";
 import Link from "next/link";
 import { Stage, Motion } from "../components/Experience";
@@ -198,22 +199,31 @@ export default function Home() {
         </div>
       </section>
       <section id="contact">
-        <Stage end />
-        <h2>LET’S BUILD.</h2>
-        <p>
-          Interested in building intelligent products, solving complex
-          engineering challenges, or creating something from zero to one? Let’s
-          connect.
-        </p>
-        <div className="flex flex-wrap justify-center gap-6">
-          {Object.entries(links)
-            .filter(([, v]) => v)
-            .map(([k, v]) => (
-              <a key={k} className="under" href={v} download={k === "Résumé"}>
-                {k}
-                <ArrowUpRight size={16} />
-              </a>
-            ))}
+        <div className="contactStage">
+          <Stage end />
+          <ParticleHeading />
+          <div className="contactDetails">
+            <p>
+              Interested in building intelligent products, solving complex
+              engineering challenges, or creating something from zero to one?
+              Let’s connect.
+            </p>
+            <div className="flex flex-wrap justify-center gap-6">
+              {Object.entries(links)
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <a
+                    key={k}
+                    className="under"
+                    href={v}
+                    download={k === "Résumé"}
+                  >
+                    {k}
+                    <ArrowUpRight size={16} />
+                  </a>
+                ))}
+            </div>
+          </div>
         </div>
       </section>
       <a className="back" href="#home" aria-label="Back to dice">

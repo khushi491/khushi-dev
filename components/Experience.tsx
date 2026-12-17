@@ -325,27 +325,20 @@ export function Motion() {
             },
           });
         });
-        gsap.utils.toArray<HTMLElement>("section:not(#work) h2").forEach((el) =>
-          gsap.from(el, {
-            clipPath: "inset(0 0 100% 0)",
-            yPercent: 24,
-            scrollTrigger: {
-              trigger: el,
-              start: "top 99%",
-              end: "top 72%",
-              scrub: 0.34,
-            },
-          }),
-        );
-        gsap.from("#contact h2", {
-          letterSpacing: ".045em",
-          scrollTrigger: {
-            trigger: "#contact",
-            start: "top 78%",
-            end: "bottom bottom",
-            scrub: 0.48,
-          },
-        });
+        gsap.utils
+          .toArray<HTMLElement>("section:not(#work):not(#contact) h2")
+          .forEach((el) =>
+            gsap.from(el, {
+              clipPath: "inset(0 0 100% 0)",
+              yPercent: 24,
+              scrollTrigger: {
+                trigger: el,
+                start: "top 99%",
+                end: "top 72%",
+                scrub: 0.34,
+              },
+            }),
+          );
         gsap.utils.toArray<HTMLElement>(".win figure").forEach((el) =>
           gsap.from(el, {
             clipPath: "inset(0 32% 0 32%)",
